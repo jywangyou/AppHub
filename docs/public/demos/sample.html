@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>文本小助手</title>
+    <style>
+      :root { font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; color: #304839; background: #fafbf6; font-synthesis: none; }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      button, textarea { font: inherit; }
+      main { max-width: 800px; margin: 0 auto; padding: 22px 25px 17px; }
+      header { display: flex; align-items: center; gap: 11px; margin-bottom: 16px; }
+      .app-icon { display: grid; flex: 0 0 auto; place-items: center; width: 39px; height: 39px; border: 1px solid #d9e7d5; border-radius: 11px; background: #edf3e8; color: #52744a; }
+      h1 { margin: 0 0 4px; font-size: 18px; font-weight: 650; letter-spacing: .5px; }
+      .subtitle { margin: 0; color: #8a9687; font-size: 11px; line-height: 1.6; }
+      .local-label { margin-left: auto; padding: 5px 9px; border: 1px solid #e0e8db; border-radius: 20px; color: #7d8e73; font-size: 10px; white-space: nowrap; }
+      .editor-label { display: block; margin-bottom: 7px; color: #768570; font-size: 11px; }
+      textarea { display: block; width: 100%; min-height: 127px; height: 127px; resize: vertical; padding: 13px 15px; border: 1px solid #dfe6d8; border-radius: 9px; outline: none; background: #fffefa; color: #354b39; font-size: 13px; line-height: 1.8; transition: border-color .15s, box-shadow .15s; }
+      textarea::placeholder { color: #b0b8a8; }
+      textarea:focus { border-color: #8bac7c; box-shadow: 0 0 0 3px #8bac7c12; }
+      .bottom-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 13px; }
+      .stats { display: flex; gap: 22px; margin: 0; }
+      .stat { display: flex; align-items: baseline; gap: 5px; }
+      dt { order: 1; color: #8a9684; font-size: 11px; }
+      dd { margin: 0; color: #547b49; font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.4; }
+      .actions { display: flex; gap: 7px; }
+      button { min-height: 32px; padding: 7px 12px; border: 1px solid #dce5d6; border-radius: 7px; background: transparent; color: #7c8d72; cursor: pointer; font-size: 11px; white-space: nowrap; transition: background .15s, opacity .15s; }
+      button:hover:not(:disabled) { background: #eef3e8; }
+      button.primary { border-color: #638753; background: #638753; color: #fff; }
+      button.primary:hover:not(:disabled) { background: #527644; }
+      button:disabled { opacity: .45; cursor: default; }
+      button:focus-visible { outline: 2px solid #638753; outline-offset: 3px; }
+      #status { min-height: 32px; margin: 12px 0 0; color: #9aa38f; font-size: 10px; line-height: 1.7; }
+      #status[data-kind="notice"] { color: #9b7b43; }
+      #status[data-kind="success"] { color: #587c4e; }
+      @media (max-width: 460px) { main { padding: 18px 15px 14px; } .local-label { display: none; } .bottom-row { gap: 10px; } .stats { gap: 13px; } dd { font-size: 19px; } .actions { gap: 5px; } button { padding: 7px 9px; } textarea { height: 135px; } }
+      @media (max-width: 310px) { .bottom-row { flex-wrap: wrap; } .actions { margin-left: auto; } }
+      @media (prefers-reduced-motion: reduce) { button, textarea { transition: none; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="app-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14M12 5v14M8 19h8M4 9V5m16 4V5" /></svg></span>
+        <div><h1>文本小助手</h1><p class="subtitle">把文字放进来，让表达更有数。</p></div>
+        <span class="local-label">仅在本地处理</span>
+      </header>
+      <label class="editor-label" for="text-input">你的文字</label>
+      <textarea id="text-input" placeholder="在这里输入或粘贴一段文字……" spellcheck="false" aria-describedby="status">把灵感写下来。
+让文字更清楚，让表达更轻松。</textarea>
+      <div class="bottom-row">
+        <dl class="stats" aria-label="文本统计">
+          <div class="stat"><dt>字数</dt><dd id="characters">0</dd></div>
+          <div class="stat"><dt>词数</dt><dd id="words">0</dd></div>
+          <div class="stat"><dt>行数</dt><dd id="lines">0</dd></div>
+        </dl>
+        <div class="actions"><button id="clear" type="button">清空</button><button id="copy" class="primary" type="button">复制文本</button></div>
+      </div>
+      <p id="status" role="status" aria-live="polite">字数含标点、不含空白；词数按语言分词，空文本计为 0 行。内容不会上传。</p>
+    </main>
+    <script>
+      (() => {
+        const input = document.getElementById('text-input');
+        const characters = document.getElementById('characters');
+        const words = document.getElementById('words');
+        const lines = document.getElementById('lines');
+        const clearButton = document.getElementById('clear');
+        const copyButton = document.getElementById('copy');
+        const status = document.getElementById('status');
+        const defaultMessage = '字数含标点、不含空白；词数按语言分词，空文本计为 0 行。内容不会上传。';
+        const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('zh-CN', { granularity: 'word' }) : null;
+
+        function announce(message, kind = '') {
+          status.textContent = message;
+          status.dataset.kind = kind;
+        }
+
+        function update() {
+          const text = input.value;
+          characters.textContent = Array.from(text.replace(/\s/gu, '')).length.toLocaleString('zh-CN');
+          const wordCount = segmenter
+            ? Array.from(segmenter.segment(text)).filter(part => part.isWordLike).length
+            : (text.match(/\p{Script=Han}|[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
+          words.textContent = wordCount.toLocaleString('zh-CN');
+          lines.textContent = (text.length ? text.split(/\r\n|\r|\n/).length : 0).toLocaleString('zh-CN');
+          clearButton.disabled = text.length === 0;
+          copyButton.disabled = text.length === 0;
+        }
+
+        input.addEventListener('input', () => { update(); announce(defaultMessage); });
+        clearButton.addEventListener('click', () => {
+          input.value = '';
+          update();
+          input.focus();
+          announce('已清空，可以开始写下一段文字。', 'success');
+        });
+
+        copyButton.addEventListener('click', async () => {
+          if (!input.value) return;
+          try {
+            if (navigator.clipboard && window.isSecureContext) {
+              await navigator.clipboard.writeText(input.value);
+              announce('已复制到剪贴板。', 'success');
+              return;
+            }
+          } catch (_) {
+            // Sandboxed frames may block Clipboard API access; try a selection-based copy.
+          }
+          input.focus();
+          input.select();
+          input.setSelectionRange(0, input.value.length);
+          try {
+            if (document.execCommand('copy')) {
+              announce('已复制到剪贴板。', 'success');
+              return;
+            }
+          } catch (_) {
+            // Keep the text selected so manual copying remains available.
+          }
+          announce('自动复制受浏览器限制，已选中文字。请按 Ctrl+C（Mac 用 ⌘C），或长按后选择“复制”。', 'notice');
+        });
+
+        update();
+      })();
+    </script>
+  </body>
+</html>

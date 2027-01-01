@@ -1,0 +1,25 @@
+/* Only this appearance change owns the root snapshots. Both directions reveal
+   the incoming theme above the outgoing one, from the activation point outward. */
+:root.app-theme-transition::view-transition-group(root) {
+  animation: none;
+}
+
+:root.app-theme-transition::view-transition-image-pair(root) {
+  isolation: isolate;
+}
+
+:root.app-theme-transition::view-transition-old(root),
+:root.app-theme-transition::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root.app-theme-transition::view-transition-old(root) {
+  z-index: 1;
+}
+
+:root.app-theme-transition::view-transition-new(root) {
+  z-index: 2;
+  /* Hide the incoming snapshot until WAAPI starts, avoiding an initial flash. */
+  clip-path: circle(0px at var(--app-theme-x, 50%) var(--app-theme-y, 50%));
+}

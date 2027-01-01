@@ -1,0 +1,28 @@
+{
+  "name": "apphub-vitepress",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "应用集 — 用 Markdown 维护的应用发现与软件导航站",
+  "scripts": {
+    "dev": "vitepress dev docs --host 127.0.0.1",
+    "build": "vitepress build docs",
+    "preview": "vitepress preview docs --host 127.0.0.1",
+    "check": "vue-tsc --noEmit",
+    "docs:dev": "vitepress dev docs --host 127.0.0.1",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs --host 127.0.0.1"
+  },
+  "dependencies": {
+    "vitepress": "^1.6.4",
+    "vue": "^3.5.26"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "typescript": "^5.7.3",
+    "vue-tsc": "^3.4.5"
+  },
+  "overrides": {
+    "vite": "6.4.6"
+  }
+}
